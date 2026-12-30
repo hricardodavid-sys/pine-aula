@@ -13,4 +13,33 @@ if(step===4){let score=answers.filter(Boolean).length;results[id]=score;box.inne
 let [context,q,options,key,feedback]=cases[step];box.innerHTML='<p>'+context+'</p><strong>'+q+'</strong>'+options.map((x,i)=>'<button class="choice"><b>'+('ABC'[i])+'</b>'+x+'</button>').join('')+'<div id="why" aria-live="polite"></div>';
 let buttons=box.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{if(answers.length!==step)return;answers.push(i===key);buttons.forEach(x=>x.disabled=true);b.classList.add('bad');b.classList.toggle('bad',i!==key);buttons[key].classList.add('ok');let why=box.querySelector('#why');why.innerHTML='<strong>'+(i===key?t('Correcto.','Correct.'):t('Respuesta correcta','Correct answer')+' · '+'ABC'[key]+'.')+'</strong> '+feedback+'<br><button>'+ (step===3?t('Ver resultado','View results'):t('Siguiente caso','Next case'))+' →</button>';let next=why.querySelector('button');next.onclick=()=>{step++;draw()};next.focus()})}
 window.onhashchange=start;start()
+</script><style>
+#taller{background:#15394a;color:#fff;padding:26px;border-radius:16px;margin-top:24px}#taller h2{margin:10px 0}#taller p{color:#e4f5ef;max-width:64ch}#taller button{background:#b6e6d9;color:#143948;margin-top:14px}#taller a{display:inline-block;margin:10px 14px 0 0}
+#peer label{display:block;margin:15px 0;font-weight:600}#peer textarea,#peer input{width:100%;border:1px solid #879aa0;border-radius:8px;font:inherit;padding:10px;color:inherit;background:white;margin-top:6px}#peer textarea{min-height:85px}#peer button{margin:5px 0}#peer output{font-size:26px;font-variant-numeric:tabular-nums}#peer button:disabled{opacity:.4}
+</style>
+<script>
+const phases=[
+['Presenten el reto',2,'Abran su actividad H5P en Moodle. Expliquen el objetivo del sílabo y qué debe lograr el estudiante. Reserven la solución para el final.'],
+['Intercambien y prueben',5,'Intercambien equipos. El grupo visitante resuelve el H5P sin ayuda y prueba una respuesta incorrecta. El grupo autor observa dónde surgen dudas.'],
+['Comenten con evidencia',3,'El grupo visitante muestra una decisión tomada, explica qué pista le sirvió y propone una mejora específica. El grupo autor escucha y toma nota.'],
+['Muestren la mejora',2,'El grupo autor explica qué cambiará y por qué. Si es posible, muestren el ítem revisado y vuelvan a probarlo. Intercambien los roles para otra ronda.']
+];
+let phase=0,left=120,until=0,clock,notes=['','','','',''];
+const prompts=['Código del equipo y título del H5P','¿Qué objetivo del sílabo se practica?','¿Qué ocurrió al probar una respuesta incorrecta?','¿Qué funcionó y qué cambiarían?','¿Cómo comprobarán la mejora?'];
+const oldHome=home;
+home=function(){oldHome();app.insertAdjacentHTML('beforeend','<section id="taller"><small>En equipos · 12 minutos por ronda</small><h2>Galería de trabajos H5P</h2><p>Presenten una actividad de Moodle, intercambien roles y documenten una mejora con otro equipo.</p><button id="go">Empezar ronda →</button></section>');document.querySelector('#go').onclick=()=>location.hash='galeria'};
+function stopClock(){clearInterval(clock);until=0}
+function gallery(){
+document.documentElement.lang='es';
+app.innerHTML='<div class="case" id="peer"><small>Galería H5P · Equipos A y B</small><h1>Prueba entre pares</h1><p>Usen el H5P que su docente haya compartido en Moodle. Esta guía funciona en paralelo y no requiere subir trabajos al sitio público.</p><section class="pane"><div class="row"><small id="phase"></small><output id="timer" aria-live="off"></output></div><h2 id="topic"></h2><p id="task"></p><div class="row"><button id="prev">Anterior</button><button id="play">Iniciar tiempo</button><button id="next">Siguiente</button></div></section><section class="pane"><h2>Ficha de intercambio</h2><div>Usen códigos de equipo, sin nombres ni datos personales. Descarguen la ficha antes de cerrar o recargar la página.</div>'+prompts.map((q,i)=>'<label>'+q+(i?'<textarea maxlength="900"></textarea>':'<input maxlength="120">')+'</label>').join('')+'<button id="download">Descargar ficha (.txt)</button> <a href="#home">Volver al portal</a></section></div>';
+let el=id=>document.getElementById(id);
+document.querySelectorAll('#peer input,#peer textarea').forEach((x,i)=>{x.value=notes[i];x.oninput=()=>notes[i]=x.value});
+function tick(){if(until)left=Math.max(0,Math.ceil((until-Date.now())/1000));el('timer').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');if(!left){stopClock();el('play').textContent='Repetir tiempo'}}
+function stage(){stopClock();let [title,min,task]=phases[phase];left=min*60;el('phase').textContent='Paso '+(phase+1)+' de 4';el('topic').textContent=title;el('task').textContent=task;el('prev').disabled=!phase;el('next').textContent=phase===3?'Otra ronda':'Siguiente';el('play').textContent='Iniciar tiempo';tick()}
+el('play').onclick=()=>{if(until){stopClock();el('play').textContent='Continuar'}else{if(!left)left=phases[phase][1]*60;until=Date.now()+left*1000;clock=setInterval(tick,250);el('play').textContent='Pausar'}};
+el('prev').onclick=()=>{if(phase)phase--;stage()};
+el('next').onclick=()=>{if(phase===3){if(notes.some(Boolean)&&!confirm('¿Ya descargaron su ficha? Al continuar se borrarán las respuestas de esta ronda.'))return;notes.fill('');phase=0;return gallery()}phase++;stage()};
+el('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['Carrera PINE · Galería H5P\n\n'+prompts.map((p,i)=>p+'\n'+notes[i]).join('\n\n')],{type:'text/plain;charset=utf-8'}));a.download='Ficha-PINE-H5P.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+stage();window.scrollTo(0,0)}
+window.onhashchange=()=>{stopClock();if(location.hash==='#galeria')gallery();else start()};window.onhashchange()
 </script></html>
